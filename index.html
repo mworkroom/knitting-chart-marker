@@ -1,69 +1,122 @@
-<!DOCTYPE html>
-<html lang="ko">
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" href="./mark.svg">
   <title>Knitting Chart Marker</title>
-  <meta name="theme-color" content="#f7f7f8">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=1c">
 </head>
 <body>
-  <main class="app">
-    <header class="app-header">
-      <h1>Knitting Chart Marker</h1>
-    </header>
-
-    <section class="toolbar">
-      <label class="file-button">
-        Open PDF
-        <input type="file" id="pdfInput" accept="application/pdf">
-      </label>
-
-      <div class="page-controls">
-        <button id="prevPage">PREV</button>
-        <button id="nextPage">NEXT</button>
-        <span id="pageInfo">- / -</span>
-      </div>
-
-      <div class="zoom-controls">
-        <button id="zoomOut">-</button>
-        <span id="zoomInfo">150%</span>
-        <button id="zoomIn">+</button>
-      </div>
+  <input id="pdfInput" type="file" accept="application/pdf,.pdf" hidden>
+  <main id="start">
+    <div class="brand"><img src="./mark.svg" width="34" height="34" alt="">Knitting Chart Marker
+      <button id="resume" hidden>Back to chart</button>
+    </div>
+    <section id="drop">
+      <span class="swatch" aria-hidden="true"></span>
+      <h1>Open a knitting chart</h1>
+      <p>Drop a PDF here or choose one from your device.</p>
+      <button id="open" class="primary"><i data-icon="folder"></i>Open PDF</button>
+      <small>Settings and progress are saved in this browser.<br>Choose the original PDF again to resume.</small>
     </section>
-
-    <section class="viewer-wrap">
-      <div id="pdfContainer">
-        <canvas id="pdfCanvas" tabindex="0"></canvas>
-        <div id="rowMarker"></div>
-        <div id="verticalMarker1" class="vertical-marker" aria-label="Vertical marker 1"></div>
-        <div id="verticalMarker2" class="vertical-marker" aria-label="Vertical marker 2"></div>
-      </div>
+    <section id="library" hidden>
+      <h2>My Projects</h2>
+      <p>Choose a project, then select its PDF.</p>
+      <div id="projects"></div>
     </section>
-
-    <section class="marker-controls">
-      <button id="nudgeUp">O▲</button>
-      <button id="upSmall">R▲</button>
-      <button id="downSmall">R▼</button>
-      <button id="nudgeDown">O▼</button>
-      
-      <button id="heightDown">H-</button>
-      <button id="heightUp">H+</button>
-
-      <div class="control-divider"></div>
-      <button class="vertical-mode-button active" data-vertical-mode="0">V0</button>
-      <button class="vertical-mode-button" data-vertical-mode="1">V1</button>
-      <button class="vertical-mode-button" data-vertical-mode="2">V2</button>
-
-      <button class="color-button color-blue" data-color="blue" aria-label="Blue marker"></button>
-      <button class="color-button color-yellow" data-color="yellow" aria-label="Yellow marker"></button>
-      <button class="color-button color-pink" data-color="pink" aria-label="Pink marker"></button>
-      <button class="color-button color-green" data-color="green" aria-label="Green marker"></button>
-      <button class="color-button color-gray" data-color="gray" aria-label="Gray marker"></button>
-    </section>
+    <p id="libraryError" role="alert" hidden></p>
   </main>
-
-  <script src="./script.js" type="module"></script>
+  <main id="viewer" hidden>
+    <header id="toolbar">
+      <div class="file">
+        <button id="change" aria-label="My Projects" title="My Projects"><i data-icon="folder"></i></button>
+        <h1 id="title"></h1>
+      </div>
+      <div class="group">
+        <button id="prevPage" aria-label="Previous page"><i data-icon="left"></i></button>
+        <button id="pageInfo" aria-label="Go to page"></button>
+        <button id="nextPage" aria-label="Next page"><i data-icon="right"></i></button>
+      </div>
+      <div class="group zoom">
+        <button id="zoomOut" aria-label="Zoom out"><i data-icon="minus"></i></button>
+        <button id="zoomInfo" title="Reset to 100%" aria-label="Reset zoom"></button>
+        <button id="zoomIn" aria-label="Zoom in"><i data-icon="plus"></i></button>
+      </div>
+      <button id="fit">Fit<i data-icon="down"></i></button>
+      <button id="setup"><i data-icon="crop"></i><span>Set Chart</span></button>
+      <button id="view" aria-label="View settings"><i data-icon="sliders"></i><span>View</span></button>
+    </header>
+    <div id="saveError" role="alert" hidden></div>
+    <div id="stage" aria-label="PDF chart">
+      <div id="paper">
+        <canvas id="pdfCanvas"></canvas>
+        <div id="rowMarker"></div>
+        <div class="vertical" data-marker="0" hidden></div>
+        <div class="vertical" data-marker="1" hidden></div>
+        <div id="box" hidden>
+          <canvas id="grid"></canvas>
+          <b data-corner="lt"></b><b data-corner="rt"></b>
+          <b data-corner="lb"></b><b data-corner="rb"></b>
+        </div>
+        <div id="point" hidden></div>
+      </div>
+      <output id="badge" hidden></output>
+    </div>
+    <section id="editor" aria-label="Chart setup" hidden>
+      <div class="line">
+        <strong>Chart setup</strong>
+        <span id="instruction"></span>
+        <button id="rotate" title="Rotate page left" aria-label="Rotate page left"><i data-icon="rotate"></i></button>
+        <button id="redraw">Redraw</button>
+        <button id="preview">Fit selection</button>
+        <button id="pan" aria-pressed="false"><i data-icon="pan"></i>Pan</button>
+      </div>
+      <div class="line">
+        <label>Rows <input id="rows" type="number" inputmode="numeric" min="1" max="5000" placeholder="36"></label>
+        <div class="group">
+          <select id="edge" aria-label="Edge to fine-tune">
+            <option value="top">Top</option><option value="bottom">Bottom</option>
+            <option value="left">Left</option><option value="right">Right</option>
+          </select>
+          <button id="less" aria-label="Nudge up or left"><i data-icon="up"></i></button>
+          <button id="more" aria-label="Nudge down or right"><i data-icon="down"></i></button>
+        </div>
+        <button id="options">Row settings</button>
+        <label><input type="checkbox" id="loop">Repeat</label>
+        <button id="cancelEdit">Cancel</button>
+        <button id="apply" class="primary">Apply</button>
+      </div>
+    </section>
+    <footer>
+      <div>
+        <button id="lock" aria-pressed="false" aria-label="Lock chart" title="Lock chart"><i data-icon="unlock"></i></button>
+        <button id="awake" aria-pressed="false" aria-label="Keep screen awake" title="Keep screen awake"><i data-icon="bulb"></i></button>
+      </div>
+      <div class="group step">
+        <button id="downSmall" aria-label="Move down one row"><i data-icon="down"></i></button>
+        <button id="current" aria-label="Go to row"></button>
+        <button id="upSmall" aria-label="Move up one row"><i data-icon="up"></i></button>
+      </div>
+      <div>
+        <button id="locate" aria-label="Locate current row" title="Locate current row"><i data-icon="locate"></i></button>
+        <button id="focus" aria-label="Focus mode" title="Focus mode"><i data-icon="expand"></i></button>
+      </div>
+    </footer>
+    <textarea id="capture" inputmode="none" tabindex="-1" aria-label="Remote keys" readonly></textarea>
+  </main>
+  <div id="notice" role="status" hidden></div>
+  <output id="debug" hidden></output>
+  <dialog id="popup" aria-labelledby="dialogTitle">
+    <header><h2 id="dialogTitle"></h2><button id="close" aria-label="Close"><i data-icon="close"></i></button></header>
+    <form id="form"></form>
+  </dialog>
+  <dialog id="choose" aria-labelledby="choiceTitle">
+    <header><h2 id="choiceTitle"></h2></header>
+    <form method="dialog" id="choices"></form>
+  </dialog>
+  <script type="module" src="./script.js?v=1c"></script>
 </body>
 </html>
